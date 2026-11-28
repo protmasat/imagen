@@ -1,0 +1,70 @@
+openapi: 3.0.0
+info:
+  title: Imagen API
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:3400
+
+paths:
+  /:
+    get:
+      summary: Root endpoint status
+      responses:
+        "200":
+          description: OK
+
+  /api/v1/images/upload:
+    post:
+      summary: Upload an image into the server
+      description: This endpoint helps users to able to upload picture into thes server storage.
+      tags:
+        - Images
+      requestBody:
+        content:
+          image/png:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "201":
+          description: CREATED
+
+  /api/v1/images:
+    get:
+      summary: Get all images
+      responses:
+        "200":
+          description: OK
+
+  /api/v1/healthy:
+    get:
+      summary: To check system status
+      responses:
+        "200":
+          description: System is healthy
+
+  /api/v1/images/{id}:
+    get:
+      summary: Get a single image
+      responses:
+        "200":
+          description: OK
+
+    put:
+      summary: Update an image
+      responses:
+        "200":
+          description: OK
+
+  /api/v1/images/{name}:
+    get:
+      responses:
+        "200":
+          description: OK
+
+# components
+
+# schema
+
+# http://localhost:3400/docs/
