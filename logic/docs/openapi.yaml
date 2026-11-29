@@ -2,66 +2,172 @@ openapi: 3.0.0
 info:
   title: Imagen API
   version: 1.0.0
+  description: API for uploading, retrieving, and managing images.
 
 servers:
   - url: http://localhost:3400
+    description: Local development server
+
+tags:
+  - name: System
+    description: Health and status checks
+  - name: Images
+    description: Image upload and management
 
 paths:
   /:
     get:
       summary: Root endpoint status
-      responses:
-        "200":
-          description: OK
-
-  /api/v1/images/upload:
-    post:
-      summary: Upload an image into the server
-      description: This endpoint helps users to able to upload picture into thes server storage.
       tags:
-        - Images
-      requestBody:
-        content:
-          image/png:
-            schema:
-              type: string
-              format: binary
-      responses:
-        "201":
-          description: CREATED
-
-  /api/v1/images:
-    get:
-      summary: Get all images
+        - System
       responses:
         "200":
           description: OK
 
   /api/v1/healthy:
     get:
-      summary: To check system status
+      summary: Check system status
+      tags:
+        - System
       responses:
         "200":
           description: System is healthy
 
-  /api/v1/images/{id}:
+  /api/v1/images/upload:
+    post:
+      summary: Upload an image to the server
+      description: Uploads an image file into the server storage.
+      tags:
+        - Images
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: Image file to upload (PNG, JPG, WebP)
+                title:
+                  type: string
+                  description: Optional title for the image
+      responses:
+        "201":
+          description: Image created successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Image"
+        "400":
+          description: Invalid file or missing payload
+
+  /api/v1/images:
     get:
-      summary: Get a single image
+      summary: Get all images
+      tags:
+        - Images
       responses:
         "200":
-          description: OK
+          description: List of stored images
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Image"
+
+  /api/v1/images/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Unique ID of the image
+        schema:
+          type: string
+    get:
+      summary: Get a single image by ID
+      tags:
+        - Images
+      responses:
+        "200":
+          description: Image found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Image"
+        "404":
+          description: Image not found
 
     put:
       summary: Update an image
+      tags:
+        - Images
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImageUpdate"
       responses:
         "200":
-          description: OK
+          description: Image updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Image"
+        "404":
+          description: Image not found
 
-  /api/v1/images/{name}:
+  /api/v1/images/by-name/{name}:
+    parameters:
+      - name: name
+        in: path
+        required: true
+        description: File name of the image
+        schema:
+          type: string
     get:
+      summary: Get a single image by name
+      tags:
+        - Images
       responses:
         "200":
-          description: OK
+          description: Image found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Image"
+        "404":
+          description: Image not found
+
+components:
+  schemas:
+    Image:
+      type: object
+      properties:
+        id:
+          type: string
+          example: "img_12345"
+        name:
+          type: string
+          example: "sunset.png"
+        url:
+          type: string
+          format: uri
+          example: "http://localhost:3400/uploads/sunset.png"
+        createdAt:
+          type: string
+          format: date-time
+    ImageUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          example: "new-sunset-name.png"
 
 # components
 
