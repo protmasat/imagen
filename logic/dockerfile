@@ -1,0 +1,22 @@
+FROM node:26.13.1-alpine
+
+RUN addgroup -S app && adduser -S -G app app
+
+WORKDIR /app
+
+COPY package*.json ./
+
+RUN npm install --omit=dev
+
+COPY --chown=app:app . .
+
+# uploads must exist and be writable by the non-root user
+RUN mkdir -p uploads && chown app:app uploads
+
+ENV PORT=3400
+
+EXPOSE 3400
+
+USER app
+
+CMD ["npm", "start"]
