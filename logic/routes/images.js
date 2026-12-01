@@ -22,48 +22,38 @@ const upload = multer({ storage });
 const imageRoutes = express.Router();
 
 imageRoutes.post("/upload", upload.single("file"), async (req, res) => {
-  try {
-    console.log("BODY:", req.body);
-    console.log("FILE:", req.file);
-
-    if (!req.file) {
-      return res.status(400).json({
-        success: false,
-        message: "Image is required",
-      });
-    }
-
-    const name = req.body["metadata[name]"] || req.body.metadata?.name;
-
-    const description =
-      req.body["metadata[description]"] || req.body.metadata?.description;
-
-    if (!name || !description) {
-      return res.status(400).json({
-        success: false,
-        message: "Image name and description are required",
-      });
-    }
-
-    const image = await ImageModel.create({
-      metadata: {
-        name,
-        description,
-      },
-      image: req.file.path,
-    });
-
-    return res.status(201).json({
-      success: true,
-      message: "Image uploaded successfully",
-      data: image,
-    });
-  } catch (error) {
-    return res.status(500).json({
+  if (!req.file) {
+    return res.status(400).json({
       success: false,
-      message: error.message,
+      message: "Image is required",
     });
   }
+
+  const name = req.body["metadata[name]"] || req.body.metadata?.name;
+
+  const description =
+    req.body["metadata[description]"] || req.body.metadata?.description;
+
+  if (!name || !description) {
+    return res.status(400).json({
+      success: false,
+      message: "Image name and description are required",
+    });
+  }
+
+  const image = await ImageModel.create({
+    metadata: {
+      name,
+      description,
+    },
+    image: req.file.path,
+  });
+
+  return res.status(201).json({
+    success: true,
+    message: "Image uploaded successfully",
+    data: image,
+  });
 });
 // read images
 // use read query
@@ -119,9 +109,7 @@ imageRoutes.get("/:id", async (req, res) => {
 
 // read image
 imageRoutes.get("name/:name", async (req, res) => {
-  const { name } = req.params.name;
-
-  console.log(req.body.name);
+  const { name } = req.params;
 
   if (!name) {
     return res.status(400).json({
@@ -146,6 +134,45 @@ imageRoutes.get("name/:name", async (req, res) => {
   });
 });
 
-image;
+imageRoutes.put("/:id", upload.single("file"), async (req, res) => {
+  const { id } = req.params;
+
+  console.log("BODY:", req.body);
+  console.log("FILE:", req.file);
+
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid ID",
+    });
+  }
+
+  const updateData = {
+    name: req.body.metadata.name,
+    description: req.body.metadata.description,
+  };
+
+  if (req.file) {
+    updateData.image = req.file.path;
+  }
+
+  const newImage = await ImageModel.findByIdAndUpdate(id, updateData, {
+    new: true,
+    runValidators: true,
+  });
+
+  if (!newImage) {
+    return res.status(404).json({
+      success: false,
+      message: "Image not found",
+    });
+  }
+
+  return res.status(200).json({
+    success: true,
+    message: "Image updated successfully",
+    data: newImage,
+  });
+});
 
 module.exports = imageRoutes;

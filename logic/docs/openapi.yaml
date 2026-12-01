@@ -23,6 +23,10 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusResponse"
 
   /api/v1/healthy:
     get:
@@ -32,11 +36,15 @@ paths:
       responses:
         "200":
           description: System is healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusResponse"
 
   /api/v1/images/upload:
     post:
       summary: Upload an image to the server
-      description: Uploads an image file into the server storage.
+      description: Uploads an image file into the server storage and saves its metadata.
       tags:
         - Images
       requestBody:
@@ -47,45 +55,53 @@ paths:
               type: object
               required:
                 - file
+                - metadata[name]
+                - metadata[description]
               properties:
                 file:
                   type: string
                   format: binary
-                  description: Image file to upload (PNG, JPG, WebP)
-                title:
+                  description: Image file to upload
+                metadata[name]:
                   type: string
-                  description: Optional title for the image
+                  description: Unique name of the image
+                metadata[description]:
+                  type: string
+                  description: Description of the image
       responses:
         "201":
-          description: Image created successfully
+          description: Image uploaded successfully
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Image"
+                $ref: "#/components/schemas/ImageResponse"
         "400":
-          description: Invalid file or missing payload
+          description: Image file, name or description is missing
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /api/v1/images:
     get:
       summary: Get all images
+      description: Returns all images, newest first. If none exist, returns 200 with a message and no data.
       tags:
         - Images
       responses:
         "200":
-          description: List of stored images
+          description: List of stored images, or a message if there are none
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/Image"
+                $ref: "#/components/schemas/ImageListResponse"
 
   /api/v1/images/{id}:
     parameters:
       - name: id
         in: path
         required: true
-        description: Unique ID of the image
+        description: MongoDB ObjectId of the image
         schema:
           type: string
     get:
@@ -98,36 +114,65 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Image"
-        "404":
-          description: Image not found
+                $ref: "#/components/schemas/ImageResponse"
+        "400":
+          description: Invalid ID or image not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
     put:
       summary: Update an image
+      description: Updates an image's metadata and optionally replaces the stored file.
       tags:
         - Images
       requestBody:
         required: true
         content:
-          application/json:
+          multipart/form-data:
             schema:
-              $ref: "#/components/schemas/ImageUpdate"
+              type: object
+              required:
+                - metadata[name]
+                - metadata[description]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: Optional new image file to replace the existing one
+                metadata[name]:
+                  type: string
+                  description: New name for the image
+                metadata[description]:
+                  type: string
+                  description: New description for the image
       responses:
         "200":
           description: Image updated successfully
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Image"
+                $ref: "#/components/schemas/ImageResponse"
+        "400":
+          description: Invalid image ID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "404":
           description: Image not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
-  /api/v1/images/by-name/{name}:
+  /api/v1/images/name/{name}:
     parameters:
       - name: name
         in: path
         required: true
-        description: File name of the image
+        description: Name of the image (metadata.name)
         schema:
           type: string
     get:
@@ -140,37 +185,84 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Image"
-        "404":
-          description: Image not found
+                $ref: "#/components/schemas/ImageResponse"
+        "400":
+          description: Name missing or image not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
 components:
   schemas:
     Image:
       type: object
       properties:
-        id:
+        _id:
           type: string
-          example: "img_12345"
-        name:
+          example: "665f1c2e8b3a4d0012a4b7c9"
+        metadata:
+          type: object
+          properties:
+            name:
+              type: string
+              example: "sunset"
+            description:
+              type: string
+              example: "Sunset over the beach"
+        image:
           type: string
-          example: "sunset.png"
-        url:
-          type: string
-          format: uri
-          example: "http://localhost:3400/uploads/sunset.png"
+          description: Path of the stored file on the server
+          example: "uploads/1717000000000-3f2b6c1e-0a5d-4c1b-9e1a-0d7c2b9f1a11.png"
         createdAt:
           type: string
           format: date-time
-    ImageUpdate:
+        updatedAt:
+          type: string
+          format: date-time
+        __v:
+          type: integer
+    StatusResponse:
       type: object
       properties:
-        name:
+        sucess:
+          type: boolean
+          example: true
+        message:
           type: string
-          example: "new-sunset-name.png"
-
-# components
-
-# schema
+          example: OK
+    ImageResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: Image uploaded successfully
+        data:
+          $ref: "#/components/schemas/Image"
+    ImageListResponse:
+      type: object
+      properties:
+        sucess:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: Images retrieved
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Image"
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: Image not found
 
 # http://localhost:3400/docs/

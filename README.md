@@ -4,7 +4,7 @@ Imagen is my own self-hosted object storage service, starting with images. You u
 
 It is one building block of **Digita City**, a larger set of services I'm building under [protmasat](https://github.com/protmasat).
 
-> **Status:** early development. Upload and read endpoints work. Update, delete and auth are not built yet.
+> **Status:** early development. Upload, update and read endpoints work, delete and auth are not built yet.
 
 ## How it works
 
@@ -73,6 +73,7 @@ Base path: `/api/v1`
 | GET    | `/images/:id`     | Get one image by id              |
 | GET    | `/healthy`        | Health check                     |
 | GET    | `/uploads/<file>` | Download the stored file itself  |
+| GET    | `/images:id` | Update image  |
 
 ### Upload example
 
